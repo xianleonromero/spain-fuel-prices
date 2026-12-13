@@ -11,7 +11,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "ingest": "node --env-file-if-exists=.env scripts/ingest.ts",
-    "test": "vitest run"
+    "backfill": "node --env-file-if-exists=.env scripts/backfill.ts",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration"
   },
   "dependencies": {
     "next": "16.5.1",
