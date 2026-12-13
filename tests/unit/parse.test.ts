@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDecimal, parsePrice } from "../../src/lib/parse.ts";
+import { normalizeStation, parseDecimal, parsePrice } from "../../src/lib/parse.ts";
+import fixture from "../fixtures/stations.json";
 
 describe("parsePrice", () => {
   it("reads prices with a comma as decimal separator", () => {
@@ -21,5 +22,58 @@ describe("parsePrice", () => {
 describe("parseDecimal", () => {
   it("reads negative coordinates", () => {
     expect(parseDecimal("-8,733278")).toBe(-8.733278);
+  });
+});
+
+describe("normalizeStation", () => {
+  const vigo = {
+    "C.P.": "36202",
+    "Dirección": "AVENIDA BEIRAMAR, 53",
+    Horario: "L-D: 24H",
+    Latitud: "42,233611",
+    Localidad: "VIGO",
+    "Longitud (WGS84)": "-8,733278",
+    "Precio Gasoleo A": "1,789",
+    "Precio Gasoleo Premium": "",
+    "Precio Gasolina 95 E5": "1,589",
+    "Precio Gasolina 98 E5": "1,779",
+    "Rótulo": "REPSOL",
+    IDEESS: "762",
+    IDMunicipio: "5324",
+  };
+
+  it("maps a real record to our station shape", () => {
+    expect(normalizeStation(vigo)).toEqual({
+      id: "762",
+      brand: "REPSOL",
+      address: "AVENIDA BEIRAMAR, 53",
+      locality: "VIGO",
+      postalCode: "36202",
+      municipalityId: "5324",
+      latitude: 42.233611,
+      longitude: -8.733278,
+      openingHours: "L-D: 24H",
+      prices: [
+        { fuel: "gasoleo-a", price: 1.789 },
+        { fuel: "gasolina-95", price: 1.589 },
+        { fuel: "gasolina-98", price: 1.779 },
+      ],
+    });
+  });
+
+  it("skips stations without coordinates", () => {
+    expect(normalizeStation({ ...vigo, Latitud: "" })).toBeNull();
+  });
+
+  it("normalizes every station in the saved API response", () => {
+    const stations = fixture.ListaEESSPrecio.map(normalizeStation);
+
+    expect(stations).not.toContain(null);
+    for (const station of stations) {
+      for (const { price } of station?.prices ?? []) {
+        expect(price).toBeGreaterThan(0.5);
+        expect(price).toBeLessThan(3);
+      }
+    }
   });
 });
