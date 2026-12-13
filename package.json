@@ -10,6 +10,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "ingest": "node --env-file-if-exists=.env scripts/ingest.ts",
     "test": "vitest run"
   },
   "dependencies": {
