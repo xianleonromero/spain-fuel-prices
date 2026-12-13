@@ -1,7 +1,24 @@
 import type { PoolClient } from "pg";
 import { pool } from "./db.ts";
 import type { ApiResponse } from "./ministry.ts";
-import { extractPlaces, normalizeStation, type ApiStation, type Station } from "./parse.ts";
+import { extractPlaces, normalizeStation, parseApiDate, type ApiStation, type Station } from "./parse.ts";
+
+const HISTORY_DAYS = 365;
+
+async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 async function savePlaces(client: PoolClient, raw: ApiStation[]) {
   const { provinces, municipalities } = extractPlaces(raw);
@@ -22,23 +39,28 @@ async function savePlaces(client: PoolClient, raw: ApiStation[]) {
   );
 }
 
-async function saveStations(client: PoolClient, stations: Station[]) {
+// The backfill reads old data, so it only adds missing stations and never overwrites current ones.
+async function saveStations(client: PoolClient, stations: Station[], overwrite: boolean) {
+  const onConflict = overwrite
+    ? `DO UPDATE SET
+         brand = EXCLUDED.brand,
+         address = EXCLUDED.address,
+         locality = EXCLUDED.locality,
+         postal_code = EXCLUDED.postal_code,
+         municipality_id = EXCLUDED.municipality_id,
+         latitude = EXCLUDED.latitude,
+         longitude = EXCLUDED.longitude,
+         opening_hours = EXCLUDED.opening_hours,
+         updated_at = EXCLUDED.updated_at`
+    : "DO NOTHING";
+
   await client.query(
     `INSERT INTO stations (id, brand, address, locality, postal_code, municipality_id,
                            latitude, longitude, opening_hours, updated_at)
      SELECT *, now()
      FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[],
                  $7::float8[], $8::float8[], $9::text[])
-     ON CONFLICT (id) DO UPDATE SET
-       brand = EXCLUDED.brand,
-       address = EXCLUDED.address,
-       locality = EXCLUDED.locality,
-       postal_code = EXCLUDED.postal_code,
-       municipality_id = EXCLUDED.municipality_id,
-       latitude = EXCLUDED.latitude,
-       longitude = EXCLUDED.longitude,
-       opening_hours = EXCLUDED.opening_hours,
-       updated_at = EXCLUDED.updated_at`,
+     ON CONFLICT (id) ${onConflict}`,
     [
       stations.map((s) => s.id),
       stations.map((s) => s.brand),
@@ -81,6 +103,45 @@ async function replaceCurrentPrices(client: PoolClient, stations: Station[]) {
   );
 }
 
+// Only stores a price if it differs from the last one we have on or before that day.
+async function saveHistory(client: PoolClient, stations: Station[], day: string) {
+  const { stationIds, fuels, prices } = flattenPrices(stations);
+
+  const result = await client.query(
+    `INSERT INTO price_history (station_id, fuel, price, valid_from)
+     SELECT n.station_id, n.fuel, n.price, $4::date
+     FROM unnest($1::text[], $2::text[], $3::numeric[]) AS n (station_id, fuel, price)
+     LEFT JOIN LATERAL (
+       SELECT h.price
+       FROM price_history h
+       WHERE h.station_id = n.station_id AND h.fuel = n.fuel AND h.valid_from <= $4::date
+       ORDER BY h.valid_from DESC
+       LIMIT 1
+     ) AS last ON true
+     WHERE last.price IS DISTINCT FROM n.price
+     ON CONFLICT (station_id, fuel, valid_from) DO UPDATE SET price = EXCLUDED.price`,
+    [stationIds, fuels, prices, day],
+  );
+
+  return result.rowCount ?? 0;
+}
+
+async function deleteOldHistory(client: PoolClient, day: string) {
+  // Keep the last price before the cutoff: the chart needs it to know the price on the first day.
+  await client.query(
+    `DELETE FROM price_history h
+     WHERE h.valid_from < $1::date - $2::int
+       AND EXISTS (
+         SELECT 1 FROM price_history newer
+         WHERE newer.station_id = h.station_id
+           AND newer.fuel = h.fuel
+           AND newer.valid_from > h.valid_from
+           AND newer.valid_from <= $1::date - $2::int
+       )`,
+    [day, HISTORY_DAYS],
+  );
+}
+
 export function prepareStations(response: ApiResponse) {
   const stations = response.ListaEESSPrecio.map(normalizeStation).filter(
     (station) => station !== null,
@@ -91,22 +152,48 @@ export function prepareStations(response: ApiResponse) {
 }
 
 export async function ingest(download: () => Promise<ApiResponse>) {
-  const response = await download();
+  const { rows } = await pool.query<{ id: number }>(
+    "INSERT INTO ingest_runs (started_at, status) VALUES (now(), 'running') RETURNING id",
+  );
+  const runId = rows[0].id;
+
+  try {
+    const response = await download();
+    const stations = prepareStations(response);
+    const day = parseApiDate(response.Fecha);
+
+    const changes = await inTransaction(async (client) => {
+      await savePlaces(client, response.ListaEESSPrecio);
+      await saveStations(client, stations, true);
+      await replaceCurrentPrices(client, stations);
+      const changes = await saveHistory(client, stations, day);
+      await deleteOldHistory(client, day);
+      return changes;
+    });
+
+    await pool.query(
+      `UPDATE ingest_runs SET finished_at = now(), stations = $2, changes = $3, status = 'ok'
+       WHERE id = $1`,
+      [runId, stations.length, changes],
+    );
+
+    return { stations: stations.length, changes };
+  } catch (error) {
+    // Outside the transaction, so the failed run stays recorded after the rollback.
+    await pool.query(
+      "UPDATE ingest_runs SET finished_at = now(), status = 'error', error = $2 WHERE id = $1",
+      [runId, String(error)],
+    );
+    throw error;
+  }
+}
+
+export async function backfillDay(response: ApiResponse, day: string) {
   const stations = prepareStations(response);
 
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
+  return inTransaction(async (client) => {
     await savePlaces(client, response.ListaEESSPrecio);
-    await saveStations(client, stations);
-    await replaceCurrentPrices(client, stations);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-
-  return { stations: stations.length };
+    await saveStations(client, stations, false);
+    return saveHistory(client, stations, day);
+  });
 }
