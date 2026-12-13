@@ -35,6 +35,35 @@ function cleanText(value: string | undefined): string | null {
   return text ? text : null;
 }
 
+// "13/12/2026 22:06:24" -> "2026-12-13"
+export function parseApiDate(value: string): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value);
+  if (!match) throw new Error(`Unexpected date format: ${value}`);
+
+  const [, day, month, year] = match;
+  return `${year}-${month}-${day}`;
+}
+
+// The stations already carry their province and municipality, so we don't need the Listados endpoints.
+export function extractPlaces(raw: ApiStation[]) {
+  const provinces = new Map<string, string>();
+  const municipalities = new Map<string, { provinceId: string; name: string }>();
+
+  for (const station of raw) {
+    const provinceId = cleanText(station.IDProvincia);
+    const municipalityId = cleanText(station.IDMunicipio);
+    if (!provinceId || !municipalityId) continue;
+
+    provinces.set(provinceId, cleanText(station.Provincia) ?? provinceId);
+    municipalities.set(municipalityId, {
+      provinceId,
+      name: cleanText(station.Municipio) ?? municipalityId,
+    });
+  }
+
+  return { provinces, municipalities };
+}
+
 export function normalizeStation(raw: ApiStation): Station | null {
   const id = cleanText(raw.IDEESS);
   const municipalityId = cleanText(raw.IDMunicipio);

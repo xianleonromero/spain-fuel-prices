@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeStation, parseDecimal, parsePrice } from "../../src/lib/parse.ts";
+import { extractPlaces, normalizeStation, parseApiDate, parseDecimal, parsePrice } from "../../src/lib/parse.ts";
 import fixture from "../fixtures/stations.json";
 
 describe("parsePrice", () => {
@@ -74,6 +74,36 @@ describe("normalizeStation", () => {
         expect(price).toBeGreaterThan(0.5);
         expect(price).toBeLessThan(3);
       }
+    }
+  });
+});
+
+describe("parseApiDate", () => {
+  it("turns the API date into an ISO date", () => {
+    expect(parseApiDate("13/12/2026 22:06:24")).toBe("2026-12-13");
+    expect(parseApiDate("12/12/2026")).toBe("2026-12-12");
+  });
+
+  it("fails on an unexpected format", () => {
+    expect(() => parseApiDate("2026-12-13")).toThrow("Unexpected date format");
+  });
+});
+
+describe("extractPlaces", () => {
+  it("collects each province and municipality once", () => {
+    const vigo = { IDProvincia: "36", Provincia: "PONTEVEDRA", IDMunicipio: "5324", Municipio: "Vigo" };
+    const { provinces, municipalities } = extractPlaces([vigo, vigo]);
+
+    expect(provinces).toEqual(new Map([["36", "PONTEVEDRA"]]));
+    expect(municipalities).toEqual(new Map([["5324", { provinceId: "36", name: "Vigo" }]]));
+  });
+
+  it("finds the three provinces of the saved API response", () => {
+    const { provinces, municipalities } = extractPlaces(fixture.ListaEESSPrecio);
+
+    expect([...provinces.keys()].sort()).toEqual(["15", "28", "36"]);
+    for (const municipality of municipalities.values()) {
+      expect(provinces.has(municipality.provinceId)).toBe(true);
     }
   });
 });
