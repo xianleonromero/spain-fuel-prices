@@ -2,6 +2,10 @@ name: API check
 
 on:
   workflow_dispatch:
+    inputs:
+      api_url:
+        description: "API base URL (empty uses the default in the script)"
+        required: false
 
 jobs:
   explore:
@@ -14,3 +18,5 @@ jobs:
           node-version: 26
 
       - run: node scripts/explore.ts
+        env:
+          FUEL_API_URL: ${{ inputs.api_url }}
