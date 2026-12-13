@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const BASE_URL =
   process.env.FUEL_API_URL ??
-  "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes";
+  "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes";
 
 // A Coruña, Madrid and Pontevedra: big cities and small towns in the same sample.
 const FIXTURE_PROVINCES = ["15", "28", "36"];
