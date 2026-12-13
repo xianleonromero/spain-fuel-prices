@@ -4,7 +4,7 @@ import { fetchFromMinistry } from "../src/lib/ministry.ts";
 
 try {
   const result = await ingest(() => fetchFromMinistry("/EstacionesTerrestres/"));
-  console.log(`Saved ${result.stations} stations`);
+  console.log(`Saved ${result.stations} stations, ${result.changes} price changes`);
 } finally {
   await pool.end();
 }
