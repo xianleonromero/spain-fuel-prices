@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDifference, formatPlaceName, formatPrice } from "../../src/lib/format.ts";
+import { formatDateTime, formatDifference, formatPlaceName, formatPrice, formatShortDate } from "../../src/lib/format.ts";
 
 // Intl puts a non-breaking space (\u00a0) between the number and the euro sign.
 describe("formatPrice", () => {
@@ -31,5 +31,20 @@ describe("formatPlaceName", () => {
   it("capitalizes after a slash", () => {
     expect(formatPlaceName("ARABA/ÁLAVA")).toBe("Araba/Álava");
     expect(formatPlaceName("VALENCIA / VALÈNCIA")).toBe("Valencia / València");
+  });
+});
+
+describe("formatShortDate", () => {
+  it("shows the day and a short month", () => {
+    expect(formatShortDate("2026-11-15")).toBe("15 nov");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("uses Spanish time even when the date is stored in UTC", () => {
+    const text = formatDateTime(new Date("2026-12-14T20:05:00Z"));
+
+    expect(text).toContain("14 de diciembre");
+    expect(text).toContain("21:05");
   });
 });

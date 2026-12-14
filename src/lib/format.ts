@@ -35,3 +35,26 @@ export function formatPlaceName(name: string) {
       return before + (keepLower ? word : word[0].toLocaleUpperCase("es") + word.slice(1));
     });
 }
+
+// "2026-11-15" -> "15 nov". The date is read in UTC so it never moves to the day before.
+const shortDateFormat = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+export function formatShortDate(date: string) {
+  return shortDateFormat.format(new Date(`${date}T00:00:00Z`));
+}
+
+const dateTimeFormat = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Madrid",
+});
+
+export function formatDateTime(date: Date) {
+  return dateTimeFormat.format(date);
+}
