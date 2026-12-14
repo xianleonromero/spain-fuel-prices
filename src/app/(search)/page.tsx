@@ -44,7 +44,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </p>
         )}
 
-        {municipality && results && results.total > 0 && results.average !== null && (
+        {filters && municipality && results && results.total > 0 && results.average !== null && (
           <>
             <h2 id="results-title" className="text-xl font-semibold">
               {fuelLabel} en {municipality.name}
@@ -57,7 +57,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <ol className="space-y-3">
               {results.stations.map((station, index) => (
                 <li key={station.id}>
-                  <StationCard station={station} position={index + 1} />
+                  <StationCard station={station} position={index + 1} fuel={filters.fuel} />
                 </li>
               ))}
             </ol>
