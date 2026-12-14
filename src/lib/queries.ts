@@ -1,6 +1,7 @@
 import { pool } from "./db.ts";
 import { formatPlaceName } from "./format.ts";
 import type { FuelId } from "./fuel.ts";
+import type { PricePoint } from "./series.ts";
 
 export type Place = {
   id: string;
@@ -92,4 +93,69 @@ export async function getCheapestStations(municipalityId: string, fuel: FuelId) 
     average: rows.length > 0 ? Number(rows[0].average) : null,
     total: rows.length > 0 ? Number(rows[0].total) : 0,
   };
+}
+
+export type StationDetails = {
+  id: string;
+  brand: string;
+  address: string;
+  locality: string | null;
+  postalCode: string | null;
+  openingHours: string | null;
+  latitude: number;
+  longitude: number;
+  municipalityId: string;
+  municipality: string;
+  province: string;
+  prices: { fuel: FuelId; price: number }[];
+  updatedAt: Date | null;
+};
+
+export async function getStation(id: string): Promise<StationDetails | null> {
+  const { rows } = await pool.query<Omit<StationDetails, "prices" | "updatedAt">>(
+    `SELECT s.id, s.brand, s.address, s.locality, s.postal_code AS "postalCode",
+            s.opening_hours AS "openingHours", s.latitude, s.longitude,
+            s.municipality_id AS "municipalityId", m.name AS municipality, p.name AS province
+     FROM stations s
+     JOIN municipalities m ON m.id = s.municipality_id
+     JOIN provinces p ON p.id = m.province_id
+     WHERE s.id = $1`,
+    [id],
+  );
+  const station = rows[0];
+  if (!station) return null;
+
+  const prices = await pool.query<{ fuel: FuelId; price: string; updated_at: Date }>(
+    "SELECT fuel, price, updated_at FROM current_prices WHERE station_id = $1",
+    [id],
+  );
+
+  return {
+    ...station,
+    province: formatPlaceName(station.province),
+    prices: prices.rows.map((row) => ({ fuel: row.fuel, price: Number(row.price) })),
+    updatedAt: prices.rows[0]?.updated_at ?? null,
+  };
+}
+
+// Also returns the last change before fromDate, so the chart knows the price on its first day.
+export async function getPriceHistory(
+  stationId: string,
+  fuel: FuelId,
+  fromDate: string,
+): Promise<PricePoint[]> {
+  const { rows } = await pool.query<{ date: string; price: string }>(
+    `SELECT valid_from::text AS date, price
+     FROM price_history
+     WHERE station_id = $1 AND fuel = $2
+       AND valid_from >= coalesce(
+         (SELECT max(valid_from) FROM price_history
+          WHERE station_id = $1 AND fuel = $2 AND valid_from <= $3::date),
+         $3::date
+       )
+     ORDER BY valid_from`,
+    [stationId, fuel, fromDate],
+  );
+
+  return rows.map((row) => ({ date: row.date, price: Number(row.price) }));
 }
