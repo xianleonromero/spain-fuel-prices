@@ -3,8 +3,9 @@ import { pool } from "../../src/lib/db.ts";
 import { formatPlaceName } from "../../src/lib/format.ts";
 import { ingest, prepareStations } from "../../src/lib/ingest.ts";
 import type { ApiResponse } from "../../src/lib/ministry.ts";
-import { getCheapestStations, getMunicipality } from "../../src/lib/queries.ts";
+import { getCheapestStations, getMunicipality, getPriceHistory, getStation } from "../../src/lib/queries.ts";
 import stations from "../fixtures/stations.json";
+import { parseApiDate } from "../../src/lib/parse.ts";
 
 const today: ApiResponse = stations;
 
@@ -59,5 +60,34 @@ describe("getMunicipality", () => {
       provinceId: raw?.IDProvincia,
       province: formatPlaceName(raw?.Provincia ?? ""),
     });
+  });
+});
+
+describe("getStation", () => {
+  it("returns the station with its current prices", async () => {
+    const details = await getStation(station.id);
+
+    expect(details?.brand).toBe(station.brand);
+    expect(details?.prices).toEqual(expect.arrayContaining(station.prices));
+  });
+
+  it("returns null for an unknown station", async () => {
+    expect(await getStation("99999999")).toBeNull();
+  });
+});
+
+describe("getPriceHistory", () => {
+  it("starts with the last change before the period, so the first day has a price", async () => {
+    await pool.query(
+      `INSERT INTO price_history (station_id, fuel, price, valid_from) VALUES
+         ($1, $2, 1.900, '2020-01-01'),
+         ($1, $2, 1.950, '2020-06-01')`,
+      [station.id, fuel],
+    );
+
+    const history = await getPriceHistory(station.id, fuel, "2021-01-01");
+
+    expect(history[0]).toEqual({ date: "2020-06-01", price: 1.95 });
+    expect(history.at(-1)?.date).toBe(parseApiDate(today.Fecha));
   });
 });
