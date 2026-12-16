@@ -12,8 +12,10 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "ingest": "node --env-file-if-exists=.env scripts/ingest.ts",
     "backfill": "node --env-file-if-exists=.env scripts/backfill.ts",
+    "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "test": "vitest run --project unit",
-    "test:integration": "vitest run --project integration"
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "16.5.1",
@@ -22,6 +24,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
