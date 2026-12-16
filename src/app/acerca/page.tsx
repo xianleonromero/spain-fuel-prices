@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { IngestSummary } from "@/components/IngestSummary";
 
 export const metadata: Metadata = {
   title: "Acerca de",
@@ -25,6 +27,9 @@ export default function AboutPage() {
         </a>
         . Se descargan una vez al día y solo se guarda un precio nuevo cuando cambia.
       </p>
+      <Suspense fallback={<p className="text-muted">Consultando la última descarga…</p>}>
+        <IngestSummary />
+      </Suspense>
 
       <h2 className="pt-2 text-xl font-semibold">Código</h2>
       <p>
