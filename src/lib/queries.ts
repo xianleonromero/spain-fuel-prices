@@ -2,6 +2,7 @@ import { pool } from "./db.ts";
 import { formatPlaceName } from "./format.ts";
 import type { FuelId } from "./fuel.ts";
 import type { PricePoint } from "./series.ts";
+import { boundingBox, distanceKm, type Coordinates } from "./geo.ts";
 
 export type Place = {
   id: string;
@@ -158,4 +159,57 @@ export async function getPriceHistory(
   );
 
   return rows.map((row) => ({ date: row.date, price: Number(row.price) }));
+}
+
+export const NEARBY_RADIUS_KM = 10;
+const NEARBY_LIMIT = 20;
+
+export type NearbyStation = StationResult & {
+  distanceKm: number;
+};
+
+export async function getNearbyStations(center: Coordinates, fuel: FuelId) {
+  const box = boundingBox(center, NEARBY_RADIUS_KM);
+
+  // The rectangle is a quick first filter in SQL; the exact distance is worked out below.
+  const { rows } = await pool.query<{
+    id: string;
+    brand: string;
+    address: string;
+    locality: string | null;
+    latitude: number;
+    longitude: number;
+    price: string;
+  }>(
+    `SELECT s.id, s.brand, s.address, s.locality, s.latitude, s.longitude, cp.price
+     FROM current_prices cp
+     JOIN stations s ON s.id = cp.station_id
+     WHERE cp.fuel = $1
+       AND s.latitude BETWEEN $2 AND $3
+       AND s.longitude BETWEEN $4 AND $5`,
+    [fuel, box.minLat, box.maxLat, box.minLng, box.maxLng],
+  );
+
+  // The corners of the rectangle are further than 10 km, so we drop them here.
+  const inside = rows
+    .map((row) => ({ ...row, price: Number(row.price), distanceKm: distanceKm(center, row) }))
+    .filter((row) => row.distanceKm <= NEARBY_RADIUS_KM)
+    .sort((a, b) => a.price - b.price || a.distanceKm - b.distanceKm);
+
+  if (inside.length === 0) return { stations: [], average: null, total: 0 };
+
+  const average = inside.reduce((sum, row) => sum + row.price, 0) / inside.length;
+
+  const stations: NearbyStation[] = inside.slice(0, NEARBY_LIMIT).map((row) => ({
+    id: row.id,
+    brand: row.brand,
+    address: row.address,
+    locality: row.locality,
+    price: row.price,
+    // Rounded like in SQL, so a tiny difference doesn't show as "+0,000 €".
+    difference: Math.round((row.price - average) * 1000) / 1000,
+    distanceKm: row.distanceKm,
+  }));
+
+  return { stations, average: Math.round(average * 1000) / 1000, total: inside.length };
 }
