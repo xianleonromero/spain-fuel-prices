@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSearchParams, parseStationParams } from "../../src/lib/search-params.ts";
+import { parseSearchParams, parseStationParams, parseNearbyParams } from "../../src/lib/search-params.ts";
 describe("parseSearchParams", () => {
   it("reads a valid search", () => {
     expect(parseSearchParams({ municipio: "5324", combustible: "gasolina-95" })).toEqual({
@@ -44,5 +44,24 @@ describe("parseStationParams", () => {
       fuel: null,
       days: 30,
     });
+  });
+});
+
+describe("parseNearbyParams", () => {
+  it("reads the position and the fuel", () => {
+    expect(
+      parseNearbyParams(new URLSearchParams("lat=42.241&lng=-8.721&combustible=gasolina-95")),
+    ).toEqual({ center: { latitude: 42.241, longitude: -8.721 }, fuel: "gasolina-95" });
+  });
+
+  it("uses Gasóleo A when no fuel is given", () => {
+    expect(parseNearbyParams(new URLSearchParams("lat=42.241&lng=-8.721"))?.fuel).toBe("gasoleo-a");
+  });
+
+  it("rejects missing, malformed or impossible coordinates", () => {
+    expect(parseNearbyParams(new URLSearchParams("lat=42.241"))).toBeNull();
+    expect(parseNearbyParams(new URLSearchParams("lat=abc&lng=-8.721"))).toBeNull();
+    expect(parseNearbyParams(new URLSearchParams("lat=95&lng=-8.721"))).toBeNull();
+    expect(parseNearbyParams(new URLSearchParams("lat=1e3&lng=-8.721"))).toBeNull();
   });
 });
