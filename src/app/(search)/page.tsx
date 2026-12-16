@@ -2,7 +2,7 @@ import { SearchForm } from "@/components/SearchForm";
 import { StationCard } from "@/components/StationCard";
 import { formatPrice } from "@/lib/format";
 import { FUELS } from "@/lib/fuel";
-import { getCheapestStations, getMunicipalities, getMunicipality, getProvinces } from "@/lib/queries";
+import { getCheapestStations, getMunicipalities, getMunicipality, getProvinces } from "@/lib/data";
 import { parseSearchParams } from "@/lib/search-params";
 
 export default async function Home({ searchParams }: PageProps<"/">) {

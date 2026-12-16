@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 import { PriceHistory } from "@/components/PriceHistory";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { FUELS } from "@/lib/fuel";
-import { getStation } from "@/lib/queries";
+import { getStation } from "@/lib/data";
 import { parseStationParams } from "@/lib/search-params";
-
-// generateMetadata and the page both need the station; cache() makes it a single query per request.
-const loadStation = cache(getStation);
 
 function isValidId(id: string) {
   return /^\d{1,7}$/.test(id);
@@ -17,7 +14,7 @@ function isValidId(id: string) {
 
 export async function generateMetadata({ params }: PageProps<"/gasolinera/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const station = isValidId(id) ? await loadStation(id) : null;
+  const station = isValidId(id) ? await getStation(id) : null;
 
   if (!station) return { title: "Gasolinera no encontrada" };
   return {
@@ -34,7 +31,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   if (!isValidId(id)) notFound();
 
-  const station = await loadStation(id);
+  const station = await getStation(id);
   if (!station) notFound();
 
   const filters = parseStationParams(await searchParams);

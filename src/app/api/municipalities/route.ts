@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getMunicipalities } from "@/lib/queries";
+import { getMunicipalities } from "@/lib/data";
 
 export async function GET(request: NextRequest) {
   const provinceId = request.nextUrl.searchParams.get("provincia");
