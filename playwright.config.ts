@@ -20,7 +20,7 @@ export default defineConfig({
   webServer: {
     command: `npm run db:migrate && npm run seed && npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
-    env: { DATABASE_URL: TEST_DATABASE_URL },
+    env: { DATABASE_URL: TEST_DATABASE_URL, REVALIDATE_SECRET: "e2e-secret" },
     timeout: 180_000,
     stdout: "pipe",
   },
