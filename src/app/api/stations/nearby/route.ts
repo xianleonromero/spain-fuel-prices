@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getNearbyStations } from "@/lib/queries";
+import { getNearbyStations } from "@/lib/data";
 import { parseNearbyParams } from "@/lib/search-params";
 
 export async function GET(request: NextRequest) {

@@ -1,7 +1,8 @@
+import { io } from "next/cache";
 import { PriceChart } from "@/components/PriceChart";
 import { formatPrice } from "@/lib/format";
 import type { FuelId } from "@/lib/fuel";
-import { getPriceHistory } from "@/lib/queries";
+import { getPriceHistory } from "@/lib/data";
 import { addDays, buildDailySeries, todayInSpain } from "@/lib/series";
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
 };
 
 export async function PriceHistory({ stationId, fuel, fuelLabel, days }: Props) {
+  // "Today" changes at midnight, so it's read on every visit instead of being saved with the page.
+  await io();
   const today = todayInSpain();
   const history = await getPriceHistory(stationId, fuel, addDays(today, -(days - 1)));
   const series = buildDailySeries(history, today, days);
