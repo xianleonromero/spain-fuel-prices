@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        <AutoRefresh />
       </body>
     </html>
   );
