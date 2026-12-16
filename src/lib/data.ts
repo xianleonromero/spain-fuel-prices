@@ -55,9 +55,9 @@ export async function getNearbyStations(center: Coordinates, fuel: FuelId) {
   return queries.getNearbyStations(center, fuel);
 }
 
-export async function getLastUpdate() {
+export async function getLastIngest() {
   "use cache";
   cacheLife("hours");
   cacheTag("prices");
-  return queries.getLastUpdate();
+  return queries.getLastIngest();
 }
