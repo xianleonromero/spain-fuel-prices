@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatDifference, formatPlaceName, formatPrice, formatShortDate, formatDistance } from "../../src/lib/format.ts";
+import { formatDateTime, formatDifference, formatPlaceName, formatPrice, formatShortDate, formatDistance, formatCount } from "../../src/lib/format.ts";
 
 // Intl puts a non-breaking space (\u00a0) between the number and the euro sign.
 describe("formatPrice", () => {
@@ -53,5 +53,12 @@ describe("formatDistance", () => {
   it("uses a comma and at most one decimal", () => {
     expect(formatDistance(2.345)).toBe("2,3 km");
     expect(formatDistance(8)).toBe("8 km");
+  });
+});
+
+describe("formatCount", () => {
+  it("groups thousands only from five digits, as Spanish does", () => {
+    expect(formatCount(9500)).toBe("9500");
+    expect(formatCount(12345)).toBe("12.345");
   });
 });

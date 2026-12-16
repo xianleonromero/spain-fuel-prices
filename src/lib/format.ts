@@ -64,3 +64,10 @@ const distanceFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1
 export function formatDistance(km: number) {
   return `${distanceFormat.format(km)} km`;
 }
+
+const countFormat = new Intl.NumberFormat("es-ES");
+
+// Spanish only groups thousands from five digits: 9500 -> "9500", 12345 -> "12.345".
+export function formatCount(count: number) {
+  return countFormat.format(count);
+}
