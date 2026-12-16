@@ -213,3 +213,10 @@ export async function getNearbyStations(center: Coordinates, fuel: FuelId) {
 
   return { stations, average: Math.round(average * 1000) / 1000, total: inside.length };
 }
+
+export async function getLastUpdate(): Promise<Date | null> {
+  const { rows } = await pool.query<{ finished_at: Date | null }>(
+    "SELECT max(finished_at) AS finished_at FROM ingest_runs WHERE status = 'ok'",
+  );
+  return rows[0].finished_at;
+}
