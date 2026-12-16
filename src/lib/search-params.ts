@@ -21,3 +21,19 @@ export function parseSearchParams(params: RawParams): SearchFilters | null {
 
   return { municipalityId, fuel };
 }
+
+export type StationFilters = {
+  fuel: FuelId | null;
+  days: 30 | 90;
+};
+
+// On a station page a bad value isn't an error: we fall back to the defaults.
+export function parseStationParams(params: RawParams): StationFilters {
+  const fuel = first(params.combustible)?.trim() ?? "";
+  const days = first(params.dias)?.trim();
+
+  return {
+    fuel: isFuelId(fuel) ? fuel : null,
+    days: days === "90" ? 90 : 30,
+  };
+}
