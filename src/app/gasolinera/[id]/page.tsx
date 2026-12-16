@@ -72,7 +72,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
         {station.updatedAt && (
           <p className="text-sm text-muted">Actualizados el {formatDateTime(station.updatedAt)}</p>
         )}
-        <dl className="mt-3 grid gap-3 sm:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {FUELS.map((f) => {
             const current = station.prices.find((p) => p.fuel === f.id);
             return (
