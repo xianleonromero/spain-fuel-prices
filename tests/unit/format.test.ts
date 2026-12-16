@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatDifference, formatPlaceName, formatPrice, formatShortDate } from "../../src/lib/format.ts";
+import { formatDateTime, formatDifference, formatPlaceName, formatPrice, formatShortDate, formatDistance } from "../../src/lib/format.ts";
 
 // Intl puts a non-breaking space (\u00a0) between the number and the euro sign.
 describe("formatPrice", () => {
@@ -46,5 +46,12 @@ describe("formatDateTime", () => {
 
     expect(text).toContain("14 de diciembre");
     expect(text).toContain("21:05");
+  });
+});
+
+describe("formatDistance", () => {
+  it("uses a comma and at most one decimal", () => {
+    expect(formatDistance(2.345)).toBe("2,3 km");
+    expect(formatDistance(8)).toBe("8 km");
   });
 });
