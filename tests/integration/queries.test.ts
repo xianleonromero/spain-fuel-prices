@@ -3,7 +3,7 @@ import { pool } from "../../src/lib/db.ts";
 import { formatPlaceName } from "../../src/lib/format.ts";
 import { ingest, prepareStations } from "../../src/lib/ingest.ts";
 import type { ApiResponse } from "../../src/lib/ministry.ts";
-import { getCheapestStations, getMunicipality, getPriceHistory, getStation, getNearbyStations, NEARBY_RADIUS_KM, getLastUpdate } from "../../src/lib/queries.ts";
+import { getCheapestStations, getMunicipality, getPriceHistory, getStation, getNearbyStations, NEARBY_RADIUS_KM, getLastIngest } from "../../src/lib/queries.ts";
 import stations from "../fixtures/stations.json";
 import { parseApiDate } from "../../src/lib/parse.ts";
 
@@ -117,19 +117,23 @@ describe("getNearbyStations", () => {
   });
 });
 
-describe("getLastUpdate", () => {
-  it("returns when the last successful ingest finished", async () => {
-    const { rows } = await pool.query<{ finished_at: Date }>(
-      "SELECT finished_at FROM ingest_runs WHERE status = 'ok' ORDER BY finished_at DESC LIMIT 1",
+describe("getLastIngest", () => {
+  it("returns the last successful ingest with its counts", async () => {
+    const { rows } = await pool.query<{ finished_at: Date; stations: number; changes: number }>(
+      "SELECT finished_at, stations, changes FROM ingest_runs WHERE status = 'ok' ORDER BY finished_at DESC LIMIT 1",
     );
-    expect(await getLastUpdate()).toEqual(rows[0].finished_at);
+    expect(await getLastIngest()).toEqual({
+      finishedAt: rows[0].finished_at,
+      stations: rows[0].stations,
+      changes: rows[0].changes,
+    });
   });
 
   it("ignores failed ingests", async () => {
-    const before = await getLastUpdate();
+    const before = await getLastIngest();
     await pool.query(
       "INSERT INTO ingest_runs (started_at, finished_at, status, error) VALUES (now(), now() + interval '1 day', 'error', 'test')",
     );
-    expect(await getLastUpdate()).toEqual(before);
+    expect(await getLastIngest()).toEqual(before);
   });
 });

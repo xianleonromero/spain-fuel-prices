@@ -1,12 +1,13 @@
 import { connection } from "next/server";
-import { getLastUpdate } from "@/lib/data";
+import { getLastIngest } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 
 export async function LastUpdate() {
   // Without this, Next would try to read the database while building the site, where there's none.
   await connection();
-  const lastUpdate = await getLastUpdate();
+  // The footer is on every page: if the database fails, it leaves the date out instead of breaking the page.
+  const ingest = await getLastIngest().catch(() => null);
 
-  if (!lastUpdate) return null;
-  return <> Última actualización: {formatDateTime(lastUpdate)}.</>;
+  if (!ingest) return null;
+  return <> Última actualización: {formatDateTime(ingest.finishedAt)}.</>;
 }
