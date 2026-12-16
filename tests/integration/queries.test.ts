@@ -3,7 +3,7 @@ import { pool } from "../../src/lib/db.ts";
 import { formatPlaceName } from "../../src/lib/format.ts";
 import { ingest, prepareStations } from "../../src/lib/ingest.ts";
 import type { ApiResponse } from "../../src/lib/ministry.ts";
-import { getCheapestStations, getMunicipality, getPriceHistory, getStation } from "../../src/lib/queries.ts";
+import { getCheapestStations, getMunicipality, getPriceHistory, getStation, getNearbyStations, NEARBY_RADIUS_KM } from "../../src/lib/queries.ts";
 import stations from "../fixtures/stations.json";
 import { parseApiDate } from "../../src/lib/parse.ts";
 
@@ -89,5 +89,30 @@ describe("getPriceHistory", () => {
 
     expect(history[0]).toEqual({ date: "2020-06-01", price: 1.95 });
     expect(history.at(-1)?.date).toBe(parseApiDate(today.Fecha));
+  });
+});
+
+describe("getNearbyStations", () => {
+  it("finds the station at the centre and keeps everything within the radius", async () => {
+    const { stations } = await getNearbyStations(station, fuel);
+
+    expect(stations[0].distanceKm).toBeLessThanOrEqual(NEARBY_RADIUS_KM);
+    expect(stations.map((s) => s.id)).toContain(station.id);
+    for (const s of stations) {
+      expect(s.distanceKm).toBeLessThanOrEqual(NEARBY_RADIUS_KM);
+    }
+  });
+
+  it("sorts by price", async () => {
+    const { stations } = await getNearbyStations(station, fuel);
+    const prices = stations.map((s) => s.price);
+
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+  });
+
+  it("returns nothing in the middle of the sea", async () => {
+    const { total } = await getNearbyStations({ latitude: 45, longitude: -15 }, fuel);
+
+    expect(total).toBe(0);
   });
 });
