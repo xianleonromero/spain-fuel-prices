@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDifference, formatPrice } from "@/lib/format";
+import { formatDifference, formatDistance, formatPrice } from "@/lib/format";
 import type { FuelId } from "@/lib/fuel";
 import type { StationResult } from "@/lib/queries";
 
@@ -7,9 +7,10 @@ type Props = {
   station: StationResult;
   position: number;
   fuel: FuelId;
+  distanceKm?: number;
 };
 
-export function StationCard({ station, position, fuel }: Props) {
+export function StationCard({ station, position, fuel, distanceKm }: Props) {
   const differenceClass = station.difference < 0 ? "text-success" : "text-muted";
 
   return (
@@ -26,6 +27,9 @@ export function StationCard({ station, position, fuel }: Props) {
           {station.address}
           {station.locality && `, ${station.locality}`}
         </p>
+        {distanceKm !== undefined && (
+          <p className="text-sm text-muted">A {formatDistance(distanceKm)}</p>
+        )}
       </div>
       <div className="shrink-0 text-right">
         <p className="text-xl font-bold tabular-nums">{formatPrice(station.price)}</p>
