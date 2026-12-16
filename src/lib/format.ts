@@ -58,3 +58,9 @@ const dateTimeFormat = new Intl.DateTimeFormat("es-ES", {
 export function formatDateTime(date: Date) {
   return dateTimeFormat.format(date);
 }
+
+const distanceFormat = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+
+export function formatDistance(km: number) {
+  return `${distanceFormat.format(km)} km`;
+}
