@@ -163,6 +163,8 @@ export async function ingest(download: () => Promise<ApiResponse>) {
     const day = parseApiDate(response.Fecha);
 
     const changes = await inTransaction(async (client) => {
+      // If two ingests overlap (a late scheduled run, a manual one...), the second waits for the first.
+      await client.query("SELECT pg_advisory_xact_lock(1)");
       await savePlaces(client, response.ListaEESSPrecio);
       await saveStations(client, stations, true);
       await replaceCurrentPrices(client, stations);
