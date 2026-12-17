@@ -19,7 +19,7 @@ function getBaseUrls() {
   return process.env.FUEL_API_URL ? [process.env.FUEL_API_URL] : DEFAULT_BASE_URLS;
 }
 
-function describeError(error: unknown) {
+export function describeError(error: unknown) {
   if (!(error instanceof Error)) return String(error);
   // fetch only says "fetch failed"; the useful part (timeout, DNS...) is in the cause.
   return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
