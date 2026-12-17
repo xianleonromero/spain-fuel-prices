@@ -25,7 +25,7 @@ export default function AboutPage() {
         <a href={DATASET_URL} className="text-accent underline underline-offset-2 hover:text-accent-hover">
           datos abiertos
         </a>
-          . La web los descarga automáticamente y solo guarda un precio nuevo cuando cambia.
+          . La web los descarga cada media hora y solo guarda un precio nuevo cuando cambia.
       </p>
       <Suspense fallback={<p className="text-muted">Consultando la última descarga…</p>}>
         <IngestSummary />
