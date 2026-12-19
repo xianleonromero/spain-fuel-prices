@@ -92,15 +92,18 @@ function flattenPrices(stations: Station[]) {
   return { stationIds, fuels, prices };
 }
 
-async function replaceCurrentPrices(client: PoolClient, stations: Station[]) {
+// updated_at is the time of the Ministry's list (Fecha, in Spanish time), not the time of the download:
+// if yesterday's list had to be used, the website shows yesterday's date.
+async function replaceCurrentPrices(client: PoolClient, stations: Station[], listedAt: string) {
   const { stationIds, fuels, prices } = flattenPrices(stations);
 
   // A station that stops selling a fuel must lose that price, so we start from an empty table.
   await client.query("DELETE FROM current_prices");
   await client.query(
     `INSERT INTO current_prices (station_id, fuel, price, updated_at)
-     SELECT *, now() FROM unnest($1::text[], $2::text[], $3::numeric[])`,
-    [stationIds, fuels, prices],
+     SELECT *, to_timestamp($4, 'DD/MM/YYYY HH24:MI:SS')::timestamp AT TIME ZONE 'Europe/Madrid'
+     FROM unnest($1::text[], $2::text[], $3::numeric[])`,
+    [stationIds, fuels, prices, listedAt],
   );
 }
 
@@ -168,7 +171,7 @@ export async function ingest(download: () => Promise<ApiResponse>) {
       await client.query("SELECT pg_advisory_xact_lock(1)");
       await savePlaces(client, response.ListaEESSPrecio);
       await saveStations(client, stations, true);
-      await replaceCurrentPrices(client, stations);
+      await replaceCurrentPrices(client, stations, response.Fecha);
       const changes = await saveHistory(client, stations, day);
       await deleteOldHistory(client, day);
       return changes;
