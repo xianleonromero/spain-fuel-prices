@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ApiStation } from "./parse.ts";
+import { addDays, todayInSpain } from "./series.ts";
 
 export type ApiResponse = {
   Fecha: string;
@@ -63,4 +64,28 @@ export async function fetchFromMinistry(path: string): Promise<ApiResponse> {
   }
 
   throw lastError;
+}
+
+// Spain has about 11,500 stations. A list with far fewer is a fault on the Ministry's side: on 19/12/2026
+// it answered "OK" with an empty list for hours. Saving it would leave the website without prices.
+const MIN_STATIONS = 10_000;
+
+export function historyPath(day: string) {
+  const [year, month, dayOfMonth] = day.split("-");
+  return `/EstacionesTerrestresHist/${dayOfMonth}-${month}-${year}`;
+}
+
+// Today's prices. If today's list comes incomplete, it uses yesterday's, so the website shows
+// yesterday's prices (with their date) until the Ministry fixes it, instead of showing nothing.
+export async function fetchCurrentPrices(): Promise<ApiResponse> {
+  const today = await fetchFromMinistry("/EstacionesTerrestres/");
+  if (today.ListaEESSPrecio.length >= MIN_STATIONS) return today;
+
+  console.warn(`Today's list has only ${today.ListaEESSPrecio.length} stations; using yesterday's`);
+  const yesterday = await fetchFromMinistry(historyPath(addDays(todayInSpain(), -1)));
+  if (yesterday.ListaEESSPrecio.length >= MIN_STATIONS) return yesterday;
+
+  throw new Error(
+    `The API answered with ${today.ListaEESSPrecio.length} stations today and ${yesterday.ListaEESSPrecio.length} yesterday`,
+  );
 }
