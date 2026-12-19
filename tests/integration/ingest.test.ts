@@ -64,6 +64,14 @@ describe("ingest", () => {
     expect(await count("price_history")).toBe(rowsBefore + changed.length);
   });
 
+  it("dates the current prices with the time of the Ministry's list", async () => {
+    // The fixture's Fecha is "13/12/2026 22:06:24", Spanish time (UTC+1 in December).
+    await ingest(async () => today);
+
+    const { rows } = await pool.query("SELECT DISTINCT updated_at FROM current_prices");
+    expect(rows).toEqual([{ updated_at: new Date("2026-12-13T21:06:24Z") }]);
+  });
+
   it("records each run, including the failed ones", async () => {
     await ingest(async () => today);
     await expect(
