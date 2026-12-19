@@ -1,0 +1,12 @@
+# Installed and built again inside the image
+node_modules
+.next
+
+# Secrets and local files
+.env
+.env.*
+!.env.example
+.git
+playwright-report
+test-results
+*.log
