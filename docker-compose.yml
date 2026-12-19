@@ -6,7 +6,8 @@ services:
       POSTGRES_PASSWORD: fuel
       POSTGRES_DB: fuel
     ports:
-      - "5433:5432"
+      # Only this computer can connect: with fuel/fuel, nobody else on your network should.
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
