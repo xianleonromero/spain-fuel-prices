@@ -38,7 +38,8 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
   const soldFuels = FUELS.filter((fuel) => station.prices.some((p) => p.fuel === fuel.id));
   const fuel = soldFuels.find((f) => f.id === filters.fuel) ?? soldFuels[0];
 
-  const mapsUrl = `https://www.openstreetmap.org/directions?to=${station.latitude}%2C${station.longitude}`;
+  // Google Maps URLs need no API key; on a phone the link opens the Google Maps app if it's installed.
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${station.latitude}%2C${station.longitude}`;
 
   return (
     <article className="space-y-8">
@@ -61,7 +62,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
           rel="noopener noreferrer"
           className="mt-3 inline-block text-accent underline underline-offset-2 hover:text-accent-hover"
         >
-          Cómo llegar (OpenStreetMap)
+          Cómo llegar (Google Maps)
         </a>
       </div>
 

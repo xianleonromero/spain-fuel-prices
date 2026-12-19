@@ -9,6 +9,11 @@ test("opens a station from the results and shows its price chart", async ({ page
   await expect(page.getByRole("img", { name: /Evolución del precio de Gasóleo A/ })).toBeVisible();
   await expect(page.locator("#chart-summary")).toContainText("últimos 30 días");
 
+  await expect(page.getByRole("link", { name: "Cómo llegar (Google Maps)" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=42\.89\d*%2C-8\.70\d*$/,
+  );
+
   await page.getByText("Ver los cambios de precio").click();
   await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
 });
