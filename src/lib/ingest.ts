@@ -3,7 +3,8 @@ import { pool } from "./db.ts";
 import type { ApiResponse } from "./ministry.ts";
 import { extractPlaces, normalizeStation, parseApiDate, type ApiStation, type Station } from "./parse.ts";
 
-const HISTORY_DAYS = 365;
+// The charts show up to 90 days; 180 leaves room and keeps the database well inside Neon's free 1 GB.
+const HISTORY_DAYS = 180;
 
 async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
