@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasBearerSecret } from "@/lib/auth";
 import { ingest } from "@/lib/ingest";
-import { describeError, fetchFromMinistry } from "@/lib/ministry";
+import { describeError, fetchCurrentPrices } from "@/lib/ministry";
 
 // Downloading and saving the whole country takes a while: this is the most Vercel's free plan allows.
 export const maxDuration = 300;
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await ingest(() => fetchFromMinistry("/EstacionesTerrestres/"));
+    const result = await ingest(fetchCurrentPrices);
     revalidateTag("prices", { expire: 0 });
     revalidateTag("places", { expire: 0 });
     return NextResponse.json(result);
