@@ -1,6 +1,6 @@
 import { pool } from "../src/lib/db.ts";
 import { ingest } from "../src/lib/ingest.ts";
-import { fetchFromMinistry } from "../src/lib/ministry.ts";
+import { fetchCurrentPrices } from "../src/lib/ministry.ts";
 
 // The prices are already saved at this point, so a failure here is only a warning.
 async function refreshWebsite() {
@@ -21,7 +21,7 @@ async function refreshWebsite() {
 }
 
 try {
-  const result = await ingest(() => fetchFromMinistry("/EstacionesTerrestres/"));
+  const result = await ingest(fetchCurrentPrices);
   console.log(`Saved ${result.stations} stations, ${result.changes} price changes`);
   await refreshWebsite();
 } finally {
