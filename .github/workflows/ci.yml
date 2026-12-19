@@ -62,3 +62,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds the image and starts the database, the migrations and the web, as on any computer.
+      - run: docker compose up --build --detach
+
+      - name: Wait until the web answers its health check
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3000/api/health; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs
